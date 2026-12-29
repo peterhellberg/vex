@@ -3,6 +3,7 @@
 /// `boot()` runs once at start.
 Package {
     name: "vex"
+    version: "0.6.5"
     caps: []
     ffi: Ffi {
         symbols: [
