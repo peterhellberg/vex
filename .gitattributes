@@ -1,0 +1,4 @@
+# Linguist doesn't know .blood yet; Zig is the closest grammar
+# (pub/priv, fn, let/const, struct/enum, @annotations, no semicolons).
+*.blood linguist-language=Zig -linguist-detectable
+package.lock linguist-language=JavaScript -linguist-detectable
