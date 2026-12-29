@@ -1,0 +1,14 @@
+/// `vex`: Blood bindings for the vex fantasy console (320x180, SWEETIE-16).
+/// Carts compile to wasm32 and call `env` imports; `update()` is the frame hook,
+/// `boot()` runs once at start.
+Package {
+    name: "vex"
+    caps: []
+    ffi: Ffi {
+        symbols: [
+            "cls", "pset", "rect", "rectb", "circ", "circb", "line", "tri", "trib",
+            "blit", "blitm", "text", "title", "btn", "btnp", "mx", "my", "mbtn",
+            "pal", "palreset", "tone"
+        ]
+    }
+}

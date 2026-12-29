@@ -1,0 +1,40 @@
+namespace vex
+
+test "constants match vex.h" {
+    assert WIDTH == 320 && HEIGHT == 180
+    assert LEFT == 0 && RIGHT == 1 && UP == 2 && DOWN == 3 && Z == 4 && X == 5
+    assert MOUSE_LEFT == 0 && MOUSE_RIGHT == 1 && MOUSE_MIDDLE == 2
+    assert TONE_CHANNELS == 4
+    assert TONE_PULSE == 0 && TONE_NOISE == 64 && TONE_TRI == 128
+    assert TONE_MODE0 == 0 && TONE_MODE1 == 4 && TONE_MODE2 == 8 && TONE_MODE3 == 12
+    assert TONE_PAN_LEFT == 16 && TONE_PAN_RIGHT == 32
+    assert TONE_NOTE_MODE == 256 && TONE_HOLD == 512 && TONE_RELEASE == 1024
+    assert TONE_PWM == 2048 && TONE_FM == 1073741824
+}
+
+test "tone_slide packs start and target Hz" {
+    assert tone_slide(440, 880) == (440u32 | (880u32 << 16u32)).to_i32()
+}
+
+test "tone_duration packs ADSR in C ABI order and clamps" {
+    assert tone_duration(1, 2, 12, 4) == (12u32 | (4u32 << 8u32) | (2u32 << 16u32) | (1u32 << 24u32)).to_i32()
+    assert tone_duration(-1, 300, 12, 4) == (12u32 | (4u32 << 8u32) | (255u32 << 16u32)).to_i32()
+}
+
+test "tone_pulse_width packs PWM widths" {
+    assert tone_pulse_width(64, 128) == (2048u32 | (64u32 << 12u32) | (128u32 << 20u32)).to_i32()
+}
+
+test "tone_volume clamps level and peak to 0..100" {
+    assert tone_volume(80, 50) == (80u32 | (50u32 << 8u32)).to_i32()
+    assert tone_volume(150, -5) == (100u32 | 0u32).to_i32()
+}
+
+test "tone_fm_params packs ratio and index" {
+    assert tone_fm_params(2, 64) == ((2u32 << 16u32) | (64u32 << 24u32)).to_i32()
+}
+
+test "tone_flags masks channel and duty, keeps extras" {
+    assert tone_flags(2, TONE_MODE1, TONE_TRI | TONE_NOTE_MODE) == (2 | 4 | 128 | 256)
+    assert tone_flags(7, 15, TONE_PAN_LEFT) == (3 | 12 | 16)
+}

@@ -1,0 +1,202 @@
+/// Blood bindings for the vex fantasy console: 320x180 framebuffer, SWEETIE-16 palette (0..15).
+/// Carts are wasm32 modules exporting `update()` (60 fps) and optionally `boot()` (once at start).
+/// Declare `needs { vex.Env }` on those exports and on any `pub fn main()` used for testing.
+namespace vex
+
+pub const WIDTH: i32 = 320
+pub const HEIGHT: i32 = 180
+
+pub const LEFT: i32 = 0
+pub const RIGHT: i32 = 1
+pub const UP: i32 = 2
+pub const DOWN: i32 = 3
+pub const Z: i32 = 4
+pub const X: i32 = 5
+
+pub const MOUSE_LEFT: i32 = 0
+pub const MOUSE_RIGHT: i32 = 1
+pub const MOUSE_MIDDLE: i32 = 2
+
+pub const TONE_CHANNELS: i32 = 4
+
+pub const TONE_PULSE: i32 = 0
+pub const TONE_NOISE: i32 = 1 << 6
+pub const TONE_TRI: i32 = 2 << 6
+
+pub const TONE_MODE0: i32 = 0
+pub const TONE_MODE1: i32 = 1 << 2
+pub const TONE_MODE2: i32 = 2 << 2
+pub const TONE_MODE3: i32 = 3 << 2
+
+pub const TONE_PAN_LEFT: i32 = 1 << 4
+pub const TONE_PAN_RIGHT: i32 = 2 << 4
+
+pub const TONE_NOTE_MODE: i32 = 1 << 8
+pub const TONE_HOLD: i32 = 1 << 9
+pub const TONE_RELEASE: i32 = 1 << 10
+pub const TONE_PWM: i32 = 1 << 11
+pub const TONE_FM: i32 = (1u32 << 30).to_i32()
+
+/// The `env` imports the vex console links into every cart.
+pub extern service vex.Env {
+    fn cls(color: i32) = "cls"
+    fn pset(x: i32, y: i32, color: i32) = "pset"
+    fn rect(x: i32, y: i32, w: i32, h: i32, color: i32) = "rect"
+    fn rectb(x: i32, y: i32, w: i32, h: i32, color: i32) = "rectb"
+    fn circ(x: i32, y: i32, r: i32, color: i32) = "circ"
+    fn circb(x: i32, y: i32, r: i32, color: i32) = "circb"
+    fn line(x0: i32, y0: i32, x1: i32, y1: i32, color: i32) = "line"
+    fn tri(x1: i32, y1: i32, x2: i32, y2: i32, x3: i32, y3: i32, color: i32) = "tri"
+    fn trib(x1: i32, y1: i32, x2: i32, y2: i32, x3: i32, y3: i32, color: i32) = "trib"
+    fn blit(@ptr data: [u8], x: i32, y: i32, w: i32, h: i32, key: i32) = "blit"
+    fn blitm(@ptr data: [u8], x: i32, y: i32, w: i32, h: i32, key: i32, @ptr map: [u8]) = "blitm"
+    fn text(s: std.ffi.CStr, x: i32, y: i32, color: i32) = "text"
+    fn title(s: std.ffi.CStr) = "title"
+    fn btn(button: i32) -> i32 = "btn"
+    fn btnp(button: i32) -> i32 = "btnp"
+    fn mx() -> i32 = "mx"
+    fn my() -> i32 = "my"
+    fn mbtn(button: i32) -> i32 = "mbtn"
+    fn pal(index: i32, rgb: i32) = "pal"
+    fn palreset() = "palreset"
+    fn tone(freq: i32, duration: i32, volume: i32, flags: i32) = "tone"
+}
+
+pub fn cls(color: i32) needs { vex.Env } { Env.cls(color) }
+
+pub fn pset(x: i32, y: i32, color: i32) needs { vex.Env } { Env.pset(x, y, color) }
+
+pub fn rect(x: i32, y: i32, w: i32, h: i32, color: i32) needs { vex.Env } { Env.rect(x, y, w, h, color) }
+
+pub fn rectb(x: i32, y: i32, w: i32, h: i32, color: i32) needs { vex.Env } { Env.rectb(x, y, w, h, color) }
+
+pub fn circ(x: i32, y: i32, r: i32, color: i32) needs { vex.Env } { Env.circ(x, y, r, color) }
+
+pub fn circb(x: i32, y: i32, r: i32, color: i32) needs { vex.Env } { Env.circb(x, y, r, color) }
+
+pub fn line(x0: i32, y0: i32, x1: i32, y1: i32, color: i32) needs { vex.Env } { Env.line(x0, y0, x1, y1, color) }
+
+pub fn tri(x1: i32, y1: i32, x2: i32, y2: i32, x3: i32, y3: i32, color: i32) needs { vex.Env } {
+    Env.tri(x1, y1, x2, y2, x3, y3, color)
+}
+
+pub fn trib(x1: i32, y1: i32, x2: i32, y2: i32, x3: i32, y3: i32, color: i32) needs { vex.Env } {
+    Env.trib(x1, y1, x2, y2, x3, y3, color)
+}
+
+/// Draw a `w`x`h` palette-index bitmap; pixels equal to `key` are skipped.
+pub fn blit(data: [u8], x: i32, y: i32, w: i32, h: i32, key: i32) needs { vex.Env } {
+    Env.blit(data, x, y, w, h, key)
+}
+
+/// Like `blit`, remapping each source index through the 16-byte `map` table.
+pub fn blitm(data: [u8], x: i32, y: i32, w: i32, h: i32, key: i32, map: [u8]) needs { vex.Env } {
+    Env.blitm(data, x, y, w, h, key, map)
+}
+
+/// Draw a NUL-terminated string (`c"HELLO"` for static text).
+pub fn text(s: std.ffi.CStr, x: i32, y: i32, color: i32) needs { vex.Env } {
+    Env.text(s, x, y, color)
+}
+
+/// Draw an owned `str`; needs an `Arena` copy, which emits Wasm opcodes vex's wasm3 may reject.
+pub fn text_str(s: str, x: i32, y: i32, color: i32) needs { vex.Env } {
+    provide { std.mem.Arena } { Env.text(std.ffi.CStr.from_str(s) ?? c"", x, y, color) }
+}
+
+pub fn title(s: std.ffi.CStr) needs { vex.Env } { Env.title(s) }
+
+pub fn title_str(s: str) needs { vex.Env } {
+    provide { std.mem.Arena } { Env.title(std.ffi.CStr.from_str(s) ?? c"") }
+}
+
+pub fn btn(button: i32) -> i32 needs { vex.Env } { Env.btn(button) }
+pub fn btnp(button: i32) -> i32 needs { vex.Env } { Env.btnp(button) }
+pub fn down(button: i32) -> bool needs { vex.Env } { btn(button) != 0 }
+pub fn pressed(button: i32) -> bool needs { vex.Env } { btnp(button) != 0 }
+
+pub fn mx() -> i32 needs { vex.Env } { Env.mx() }
+pub fn my() -> i32 needs { vex.Env } { Env.my() }
+pub fn mbtn(button: i32) -> i32 needs { vex.Env } { Env.mbtn(button) }
+pub fn mdown(button: i32) -> bool needs { vex.Env } { mbtn(button) != 0 }
+
+/// Override palette entry `index` (0..15) with a packed `0xRRGGBB` color.
+pub fn pal(index: i32, rgb: i32) needs { vex.Env } { Env.pal(index, rgb) }
+
+pub fn palreset() needs { vex.Env } { Env.palreset() }
+
+/// Play a tone. `freq` is Hz (or a MIDI note with `TONE_NOTE_MODE`); see `tone_*` helpers
+/// for packing `duration`, `volume` and `flags`.
+pub fn tone(freq: i32, duration: i32, volume: i32, flags: i32) needs { vex.Env } {
+    Env.tone(freq, duration, volume, flags)
+}
+
+priv fn tone_byte(v: i32) -> u32 {
+    if v < 0 { 0u32 } else if v > 255 { 255u32 } else { v.to_u32() }
+}
+
+priv fn tone_volume_byte(v: i32) -> u32 {
+    if v < 0 { 0u32 } else if v > 100 { 100u32 } else { v.to_u32() }
+}
+
+/// Slide from `freq` to `to` Hz over the sustain duration.
+pub fn tone_slide(freq: i32, to: i32) -> i32 {
+    ((freq.to_u32() & 0xFFFFu32) | ((to.to_u32() & 0xFFFFu32) << 16u32)).to_i32()
+}
+
+/// ADSR envelope in frames, packed as sustain | release<<8 | decay<<16 | attack<<24.
+pub fn tone_duration(attack: i32, decay: i32, sustain: i32, release: i32) -> i32 {
+    (tone_byte(sustain) | (tone_byte(release) << 8u32) | (tone_byte(decay) << 16u32) | (tone_byte(attack) << 24u32)).to_i32()
+}
+
+/// 8-bit pulse-width start/end sweep (includes `TONE_PWM`).
+pub fn tone_pulse_width(start: i32, end: i32) -> i32 {
+    (TONE_PWM.to_u32() | (tone_byte(start) << 12u32) | (tone_byte(end) << 20u32)).to_i32()
+}
+
+/// Sustain volume 0..100 with optional attack-time peak (0 = full).
+pub fn tone_volume(level: i32, peak: i32) -> i32 {
+    (tone_volume_byte(level) | (tone_volume_byte(peak) << 8u32)).to_i32()
+}
+
+/// Optional 2-op FM payload for the upper 16 volume bits.
+pub fn tone_fm_params(ratio: i32, index: i32) -> i32 {
+    (((ratio.to_u32() & 0xFFu32) << 16u32) | ((index.to_u32() & 0xFFu32) << 24u32)).to_i32()
+}
+
+/// Channel 0..3, duty mode and any `TONE_*` extras ORed together.
+pub fn tone_flags(channel: i32, mode: i32, extra: i32) -> i32 {
+    ((channel & 3) | (mode & (3 << 2)) | (extra & ~(3 | (3 << 2))))
+}
+
+/// A one-shot note; use `play` to send it to `tone()`.
+@derive(Copy)
+pub struct Note {
+    pub channel: i32
+    pub freq: i32
+    pub attack: i32
+    pub decay: i32
+    pub sustain: i32
+    pub release: i32
+    pub volume: i32
+    pub peak: i32
+    pub mode: i32
+    pub wave: i32
+    pub pan: i32
+    pub extra: i32
+    pub fm: bool
+    pub fm_ratio: i32
+    pub fm_index: i32
+}
+
+pub fn play(n: Note) needs { vex.Env } {
+    let dur = tone_duration(n.attack, n.decay, n.sustain, n.release)
+    let vol = tone_volume(n.volume, n.peak) | if n.fm { tone_fm_params(n.fm_ratio, n.fm_index) } else { 0 }
+    let extra = n.wave | n.pan | n.extra | if n.fm { TONE_FM } else { 0 }
+    tone(n.freq, dur, vol, tone_flags(n.channel, n.mode, extra))
+}
+
+/// Silence `channel` immediately.
+pub fn silence(channel: i32) needs { vex.Env } {
+    tone(440, 0, 0, tone_flags(channel, 0, 0))
+}
